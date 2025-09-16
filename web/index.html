@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Service - Поиск заказов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .search-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 300px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .search-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        .example-text {
+            margin-top: 15px;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .result-section {
+            padding: 30px;
+            min-height: 400px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffe6e6;
+            color: #dc3545;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+            margin-bottom: 20px;
+        }
+
+        .order-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f3f4;
+        }
+
+        .order-id {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .order-status {
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #4facfe;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: #2c3e50;
+            font-size: 1em;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .items-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .items-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .items-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .json-view {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+
+        .json-toggle {
+            background: none;
+            border: none;
+            color: #4facfe;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            text-decoration: underline;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #6c757d;
+            border-top: 1px solid #e9ecef;
+        }
+
+        @media (max-width: 768px) {
+            .search-form {
+                flex-direction: column;
+            }
+
+            .search-input {
+                min-width: 100%;
+            }
+
+            .search-btn {
+                width: 100%;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .order-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+    </style>
+
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📦 Order Service</h1>
+        <p>Система поиска и отображения информации о заказах</p>
+    </div>
+
+    <div class="search-section">
+        <div class="search-form">
+            <input
+                    type="text"
+                    id="orderId"
+                    class="search-input"
+                    placeholder="Введите ID заказа (например, b563feb7b2b84b6test)"
+                    onkeypress="if(event.key === 'Enter') getOrder()"
+            >
+            <button class="search-btn" onclick="getOrder()">
+                🔍 Найти заказ
+            </button>
+        </div>
+        <div class="example-text">
+            Пример ID заказа: <code>b563feb7b2b84b6test</code>
+        </div>
+    </div>
+
+    <div class="result-section" id="result">
+        <div class="loading" id="welcomeMessage">
+            <div style="font-size: 3em; margin-bottom: 20px;">📋</div>
+            <h2>Добро пожаловать в Order Service!</h2>
+            <p>Введите ID заказа в поле выше, чтобы получить подробную информацию</p>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Order Service © 2024 | Работает на Go + PostgreSQL + Kafka</p>
+    </div>
+</div>
+
+<script>
+    let currentOrderData = null;
+
+    function getOrder() {
+        const orderId = document.getElementById('orderId').value.trim();
+        if (!orderId) {
+            showError('Пожалуйста, введите ID заказа');
+            return;
+        }
+
+        showLoading();
+
+        fetch(`http://localhost:8081/order?id=${encodeURIComponent(orderId)}`)
+            .then(response => {
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Заказ не найден');
+                    } else if (response.status === 400) {
+                        throw new Error('Неверный формат запроса');
+                    } else {
+                        throw new Error('Ошибка сервера');
+                    }
+                }
+                return response.json();
+            })
+            .then(data => {
+                currentOrderData = data;
+                displayOrder(data);
+            })
+            .catch(error => {
+                showError(error.message);
+            });
+    }
+
+    function showLoading() {
+        document.getElementById('result').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Поиск заказа...</p>
+                </div>
+            `;
+    }
+
+    function showError(message) {
+        document.getElementById('result').innerHTML = `
+                <div class="error">
+                    <h3>❌ Ошибка</h3>
+                    <p>${message}</p>
+                    <p>Проверьте правильность ID заказа и попробуйте снова</p>
+                </div>
+            `;
+    }
+
+    function displayOrder(order) {
+        const itemsHtml = order.items.map(item => `
+                <tr>
+                    <td>${item.chrt_id}</td>
+                    <td>${item.name}</td>
+                    <td>${item.brand}</td>
+                    <td>${item.price} ${order.payment.currency}</td>
+                    <td>${item.sale}%</td>
+                    <td>${item.total_price} ${order.payment.currency}</td>
+                    <td>${item.status}</td>
+                </tr>
+            `).join('');
+
+        document.getElementById('result').innerHTML = `
+                <div class="order-card">
+                    <div class="order-header">
+                        <div class="order-id">Заказ #${order.order_uid}</div>
+                        <div class="order-status">✅ Активен</div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">📦 Информация о заказе</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Трек-номер:</span>
+                                <span class="info-value">${order.track_number}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Служба доставки:</span>
+                                <span class="info-value">${order.delivery_service}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Дата создания:</span>
+                                <span class="info-value">${new Date(order.date_created).toLocaleString('ru-RU')}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Локаль:</span>
+                                <span class="info-value">${order.locale}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">👤 Данные доставки</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Получатель:</span>
+                                <span class="info-value">${order.delivery.name}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Телефон:</span>
+                                <span class="info-value">${order.delivery.phone}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Email:</span>
+                                <span class="info-value">${order.delivery.email}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Адрес:</span>
+                                <span class="info-value">${order.delivery.city}, ${order.delivery.address}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Регион:</span>
+                                <span class="info-value">${order.delivery.region}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Индекс:</span>
+                                <span class="info-value">${order.delivery.zip}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">💳 Информация об оплате</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Транзакция:</span>
+                                <span class="info-value">${order.payment.transaction}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Провайдер:</span>
+                                <span class="info-value">${order.payment.provider}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Валюта:</span>
+                                <span class="info-value">${order.payment.currency}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Сумма:</span>
+                                <span class="info-value">${order.payment.amount} ${order.payment.currency}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Банк:</span>
+                                <span class="info-value">${order.payment.bank}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Стоимость доставки:</span>
+                                <span class="info-value">${order.payment.delivery_cost} ${order.payment.currency}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3 class="section-title">🛍️ Товары в заказе</h3>
+                        <table class="items-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Название</th>
+                                    <th>Бренд</th>
+                                    <th>Цена</th>
+                                    <th>Скидка</th>
+                                    <th>Итог</th>
+                                    <th>Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${itemsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button class="json-toggle" onclick="toggleJsonView()">
+                        Показать/скрыть JSON данные
+                    </button>
+
+                    <div class="json-view" id="jsonView" style="display: none;">
+                        <pre id="jsonData"></pre>
+                    </div>
+                </div>
+            `;
+
+        // Форматируем JSON для отображения
+        document.getElementById('jsonData').textContent =
+            JSON.stringify(order, null, 2);
+    }
+
+    function toggleJsonView() {
+        const jsonView = document.getElementById('jsonView');
+        jsonView.style.display = jsonView.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // Автофокус на поле ввода при загрузке страницы
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('orderId').focus();
+    });
+
+    // Обработка нажатия Enter в поле ввода
+    document.getElementById('orderId').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            getOrder();
+        }
+    });
+</script>
+</body>
+</html>
